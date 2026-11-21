@@ -54,7 +54,7 @@
     function addShape(sec, i, k) {
       var r = rng(4000 + i * 131 + k * 17);
       var img = document.createElement('img');
-      img.src = '../assets/favicon.png.png';
+      img.src = '/assets/favicon.png.png';
       img.alt = '';
       img.setAttribute('aria-hidden', 'true');
       img.setAttribute('class', 'deco watermark-logo');
@@ -262,13 +262,23 @@
     submit.disabled = true;
     submit.textContent = 'Sending...';
 
-    var body = {};
-    new FormData(form).forEach(function (v, k) { body[k] = v; });
+    var formData = new FormData(form);
+    var body = {
+      name: formData.get('name'),
+      email: formData.get('email'),
+      phone: formData.get('phone'),
+      interest: formData.get('interest'),
+      message: formData.get('message'),
+      website: formData.get('website'),
+    };
+    var controller = new AbortController();
+    var timeout = setTimeout(function () { controller.abort(); }, 60000);
 
     fetch(API + '/api/contact', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal: controller.signal,
     })
       .then(function (res) { return res.json().then(function (data) { return { res: res, data: data }; }); })
       .then(function (r) {
@@ -286,6 +296,7 @@
         setStatus('Could not reach the server. Email us at luzaranova@gmail.com instead.', 'bad');
       })
       .then(function () {
+        clearTimeout(timeout);
         submit.disabled = false;
         submit.textContent = 'Send message';
       });
